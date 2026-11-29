@@ -1915,3 +1915,26 @@ button {
 @media (max-width: 760px) {
   .interactive-embed { height: 640px; min-height: 0; border-radius: 14px; }
 }
+
+/* Sketch tiles that show the whole drawing instead of a square crop */
+.project-plate-grid__item--whole img {
+  object-fit: contain;
+  background: #fff;
+}
+/* Low-resolution sketches: keep them near their own size so they stay sharp */
+.project-plate-grid__item--small {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.project-plate-grid__item--small img {
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  max-height: 460px;
+  aspect-ratio: auto;
+  object-fit: contain;
+}
+.project-plate-grid__item--small figcaption {
+  align-self: stretch;
+}
