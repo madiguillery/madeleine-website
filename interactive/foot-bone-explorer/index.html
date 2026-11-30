@@ -97,6 +97,10 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   .app.intro-on{grid-template-rows:100svh}
   .app.intro-on .view{grid-row:1}
 }
+.sound{position:absolute;top:12px;right:max(3vw,16px);z-index:3;display:inline-flex;align-items:center;gap:8px;font:500 13px Montserrat,sans-serif;color:var(--ink);background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:7px 14px 7px 11px;min-height:36px;cursor:pointer}
+.sound:hover{background:rgba(255,255,255,.14)}
+.sound svg{width:16px;height:16px;flex:none}
+.sound[aria-pressed=false] .on,.sound[aria-pressed=true] .off{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -131,6 +135,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
   <div class="view" id="view">
     <canvas id="canvas" aria-label="3D model of the bones of the right foot and ankle"></canvas>
     <div class="status" id="status">Loading the foot model…</div>
+    <button class="sound" id="soundBtn" type="button" aria-pressed="true"><svg class="on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/></svg><svg class="off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9H4z"/><path d="M17 9l5 6M22 9l-5 6"/></svg><span>Sound on</span></button>
     <div class="intro" id="intro">
       <h1 class="title">Foot Bone Explorer</h1><span></span>
       <div class="row"><button class="btn" id="play" type="button">Play</button><button class="btn" id="introQuiz" type="button">Quiz</button><button class="btn" id="introInfo" type="button">INFO</button></div>
@@ -146,6 +151,7 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
         <li>Drag to turn the foot, or use the Rotate slider. Pinch or scroll to zoom.</li>
         <li>Hover or tap a bone to see its name. You can also pick a bone from the list.</li>
         <li>In Quiz, either find the named bone on the model or name the bone that is lit up.</li>
+        <li>Quiet music starts when you first tap. Use the Sound button at the top right to turn music and sound effects off or on.</li>
       </ul>
       <h3>The bones in this model</h3>
       <p>The right foot and ankle: 7 tarsals, 5 metatarsals and 14 phalanges, with the lower ends of the tibia and fibula. 28 bones in all. A bone lights up in its own colour when you select it.</p>
@@ -177,6 +183,110 @@ a.btn{text-decoration:none;display:inline-flex;align-items:center}
     </div>
   </div>
 </main>
+<script>
+// ---- sound: quiet generated music and short UI sounds (Web Audio, no audio files)
+// Everything below is synthesised in the browser, so there is nothing to license or download.
+window.Sound = (() => {
+  let ctx = null, master, musicBus, sfxBus, verb, on = true, started = false, timer = null, step = 0, lastHover = 0;
+  try { on = localStorage.getItem("fbe-sound") !== "off"; } catch (e) {}
+  const CHORDS = [[48, 55, 59, 64, 67], [45, 52, 55, 60, 64], [41, 48, 52, 57, 60], [43, 50, 55, 59, 62]]; // Cmaj7, Am7, Fmaj7, G
+  const BELL = [72, 74, 76, 79, 81, 84];
+  const hz = n => 440 * Math.pow(2, (n - 69) / 12);
+  function init() {
+    if (ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return false;
+    ctx = new AC();
+    master = ctx.createGain(); master.gain.value = on ? 1 : 0; master.connect(ctx.destination);
+    // a soft generated reverb tail
+    const len = ctx.sampleRate * 2.6, ir = ctx.createBuffer(2, len, ctx.sampleRate);
+    for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 3); }
+    verb = ctx.createConvolver(); verb.buffer = ir;
+    const wet = ctx.createGain(); wet.gain.value = 0.55; verb.connect(wet); wet.connect(master);
+    musicBus = ctx.createGain(); musicBus.gain.value = 0.0; musicBus.connect(master); musicBus.connect(verb);
+    sfxBus = ctx.createGain(); sfxBus.gain.value = 0.5; sfxBus.connect(master);
+    const sfxVerb = ctx.createGain(); sfxVerb.gain.value = 0.25; sfxBus.connect(sfxVerb); sfxVerb.connect(verb);
+    return true;
+  }
+  function voice(bus, freq, t, dur, peak, type, attack, cutoff) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type = type; o.frequency.value = freq; f.type = "lowpass"; f.frequency.value = cutoff;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + attack);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(f); f.connect(g); g.connect(bus); o.start(t); o.stop(t + dur + 0.05);
+  }
+  // music: slow pad chords every 8 s with a few soft bell notes on top, looping forever
+  function bar() {
+    const t = ctx.currentTime + 0.1, ch = CHORDS[step % CHORDS.length];
+    ch.forEach((n, i) => {
+      voice(musicBus, hz(n), t, 9.5, i === 0 ? 0.09 : 0.05, "sine", 2.5, 900);
+      voice(musicBus, hz(n) * 1.003, t, 9.5, 0.025, "triangle", 3, 700);
+    });
+    for (let b = 0; b < 3; b++) if (Math.random() < 0.6) {
+      const n = BELL[Math.floor(Math.random() * BELL.length)];
+      voice(musicBus, hz(n), t + 1 + b * 2.3 + Math.random(), 3.2, 0.03, "sine", 0.02, 3000);
+    }
+    step++;
+  }
+  function startMusic() {
+    if (started || !on) return; started = true;
+    musicBus.gain.cancelScheduledValues(ctx.currentTime);
+    musicBus.gain.setValueAtTime(0, ctx.currentTime); musicBus.gain.linearRampToValueAtTime(0.5, ctx.currentTime + 4);
+    bar(); timer = setInterval(bar, 8000);
+  }
+  function stopMusic() { started = false; clearInterval(timer); timer = null; }
+  function wake() {
+    if (!init()) return false;
+    if (ctx.state === "suspended") ctx.resume();
+    if (on) startMusic();
+    return on;
+  }
+  // short sound effects
+  function blip(freq, dur, peak, type = "sine", glide = 0) {
+    if (!wake()) return;
+    const t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+    o.type = type; o.frequency.setValueAtTime(freq, t);
+    if (glide) o.frequency.exponentialRampToValueAtTime(freq * glide, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(sfxBus); o.start(t); o.stop(t + dur + 0.02);
+  }
+  const fx = {
+    hover() { const n = performance.now(); if (n - lastHover < 70 || !ctx || !on) return; lastHover = n; blip(1320, 0.05, 0.03); },
+    boneHover() { const n = performance.now(); if (n - lastHover < 70 || !ctx || !on) return; lastHover = n; blip(880, 0.08, 0.025, "triangle"); },
+    click() { blip(660, 0.09, 0.09, "triangle", 1.5); },
+    pick(i) { const f = hz(BELL[i % BELL.length]); blip(f, 0.6, 0.08); setTimeout(() => blip(f * 1.5, 0.5, 0.04), 60); },
+    right() { blip(hz(76), 0.25, 0.09); setTimeout(() => blip(hz(81), 0.45, 0.09), 110); },
+    wrong() { blip(220, 0.28, 0.07, "triangle", 0.7); },
+    done() { [72, 76, 79, 84].forEach((n, i) => setTimeout(() => blip(hz(n), 0.6, 0.07), i * 120)); },
+  };
+  function set(v) {
+    on = v; try { localStorage.setItem("fbe-sound", on ? "on" : "off"); } catch (e) {}
+    document.querySelectorAll(".sound").forEach(b => { b.setAttribute("aria-pressed", String(on)); b.lastElementChild.textContent = on ? "Sound on" : "Sound off"; });
+    if (!init()) return;
+    if (ctx.state === "suspended") ctx.resume();
+    master.gain.setTargetAtTime(on ? 1 : 0, ctx.currentTime, 0.08);
+    if (on) startMusic(); else stopMusic();
+  }
+  // the first tap or key press anywhere starts the music (browsers block sound before that)
+  const first = e => { if (e.target.closest && e.target.closest(".sound")) return; wake(); removeEventListener("pointerdown", first, true); removeEventListener("keydown", first, true); };
+  addEventListener("pointerdown", first, true); addEventListener("keydown", first, true);
+  document.addEventListener("visibilitychange", () => { if (!ctx) return; if (document.hidden) ctx.suspend(); else if (on) ctx.resume(); });
+  // hover and press sounds for every control
+  document.addEventListener("pointerover", e => {
+    if (e.pointerType !== "mouse") return;
+    const b = e.target.closest("button, a.btn, .set");
+    if (b && !b.contains(e.relatedTarget)) fx.hover();
+  });
+  document.addEventListener("click", e => {
+    const b = e.target.closest("button, a.btn, .set");
+    if (!b || b.classList.contains("choice") || b.classList.contains("sound") || b.closest(".key")) return;
+    fx.click();
+  });
+  const safe = {}; for (const k in fx) safe[k] = (...a) => { try { fx[k](...a); } catch (e) {} };
+  return { fx: safe, set: v => { try { set(v); } catch (e) {} }, isOn: () => on };
+})();
+document.querySelectorAll(".sound").forEach(b => { b.setAttribute("aria-pressed", String(Sound.isOn())); b.lastElementChild.textContent = Sound.isOn() ? "Sound on" : "Sound off"; b.onclick = () => Sound.set(!Sound.isOn()); });
+</script>
 
 <script type="importmap">
 { "imports": {
@@ -322,14 +432,14 @@ canvas.addEventListener("pointerdown", e => { down = { x: e.clientX, y: e.client
 canvas.addEventListener("pointermove", e => {
   if (e.pointerType !== "mouse" || down) return;
   const k = hit(e); canvas.classList.toggle("hot", !!k);
-  if (mode === "explore" && k !== hover) { hover = k; show(hover || picked); paint(); }
+  if (mode === "explore" && k !== hover) { if (k) window.Sound && window.Sound.fx.boneHover(); hover = k; show(hover || picked); paint(); }
 });
 canvas.addEventListener("pointerleave", () => { if (mode === "explore" && hover) { hover = null; show(picked); paint(); } });
 canvas.addEventListener("pointerup", e => {
   if (!down) return; const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6; down = null;
   if (moved) return;
   const k = hit(e);
-  if (mode === "explore") { picked = k; hover = null; show(k); paint(); }
+  if (mode === "explore") { if (k) window.Sound && window.Sound.fx.pick(Object.keys(BONES).indexOf(k)); picked = k; hover = null; show(k); paint(); }
   else if (mode === "quiz" && q && q.how === "find" && k) answer(k);
 });
 
@@ -347,7 +457,7 @@ function setList(open) {
   $("app").classList.toggle("list-open", open);
 }
 $("keyToggle").onclick = () => setList($("key").hidden);
-$("key").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; picked = picked === b.dataset.k ? null : b.dataset.k; show(picked); paint(); });
+$("key").addEventListener("click", e => { const b = e.target.closest("button"); if (!b) return; window.Sound && window.Sound.fx.pick(Object.keys(BONES).indexOf(b.dataset.k)); picked = picked === b.dataset.k ? null : b.dataset.k; show(picked); paint(); });
 
 // ---- quiz
 let mode = "intro", q = null;
@@ -382,12 +492,14 @@ function answer(k, btn) {
   const want = q.list[q.i], fb = $("qFeedback");
   if (k === want) {
     if (q.tries === 0) q.score++;
+    window.Sound && window.Sound.fx.right();
     q.done = true; marks = { [want]: "ok" };
     if (btn) btn.classList.add("right");
     fb.textContent = q.tries === 0 ? "Correct" : "That's it"; fb.className = "feedback ok";
     $("qScore").textContent = `${q.score} correct`; $("qNext").hidden = false; $("qNext").focus();
   } else {
     q.tries++; if (q.tries === 1) q.miss.push(want);
+    window.Sound && window.Sound.fx.wrong();
     if (q.how === "find") { marks = { [k]: "bad" }; fb.textContent = `That's the ${BONES[k][0].toLowerCase()}.` + (q.tries >= 2 ? " The right one is now green." : " Try again."); }
     else { btn.classList.add("wrong"); fb.textContent = q.tries >= 2 ? "Here's the answer." : "Not quite. Try again."; }
     fb.className = "feedback no";
@@ -409,7 +521,7 @@ function finish() {
   $("rNote").textContent = `${set ? set.label : "Practice"}, ${q.how === "find" ? "find it" : "name it"}.` + (best && q.score > best ? " A new best." : best ? ` Your best is ${best}.` : "");
   $("rMiss").textContent = q.miss.length ? "To practise: " + q.miss.map(k => BONES[k][0]).join(", ") : "";
   $("rMissBtn").hidden = !q.miss.length;
-  $("results").hidden = false; $("rAgain").focus();
+  window.Sound && window.Sound.fx.done(); $("results").hidden = false; $("rAgain").focus();
 }
 $("rAgain").onclick = () => {
   $("results").hidden = true;
