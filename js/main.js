@@ -373,4 +373,105 @@
     show(0);
   }
 
+  /* --------------------------------------------------------------------------
+     Lightbox: click an artwork on a project page to see it large
+     -------------------------------------------------------------------------- */
+  const zoomables = Array.from(document.querySelectorAll(
+    '.project-plate-frame__inner img, .project-plate-grid__item img, .process-board__item img'
+  )).filter(img => !img.closest('a'));
+
+  if (zoomables.length) {
+    const box = document.createElement('div');
+    box.className = 'lightbox';
+    box.setAttribute('role', 'dialog');
+    box.setAttribute('aria-modal', 'true');
+    box.setAttribute('aria-label', 'Enlarged image');
+    box.hidden = true;
+    box.innerHTML =
+      '<button type="button" class="lightbox__close" aria-label="Close enlarged image">' +
+        '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" focusable="false">' +
+          '<path d="M5 5l14 14M19 5L5 19" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>' +
+        '</svg>' +
+      '</button>' +
+      '<figure class="lightbox__figure">' +
+        '<img class="lightbox__img" alt="">' +
+        '<figcaption class="lightbox__caption"></figcaption>' +
+      '</figure>';
+    document.body.appendChild(box);
+
+    const boxImg     = box.querySelector('.lightbox__img');
+    const boxCaption = box.querySelector('.lightbox__caption');
+    const closeBtn   = box.querySelector('.lightbox__close');
+    let opener = null;
+
+    function captionFor(img) {
+      const fig = img.closest('figure');
+      const cap = fig && fig.querySelector('figcaption');
+      if (cap) {
+        const copy = cap.cloneNode(true);
+        copy.querySelectorAll('.project-plate-grid__num').forEach(n => n.remove());
+        return copy.textContent.trim();
+      }
+      const frame = img.closest('.project-plate-frame');
+      const p = frame && frame.querySelector('.project-plate-frame__caption');
+      return p ? p.textContent.trim() : '';
+    }
+
+    function openLightbox(img) {
+      opener = img;
+      boxImg.src = img.dataset.full || img.currentSrc || img.src;
+      boxImg.alt = img.alt || '';
+      const caption = captionFor(img);
+      boxCaption.textContent = caption;
+      boxCaption.hidden = !caption;
+      box.setAttribute('aria-label', caption || img.alt || 'Enlarged image');
+      box.hidden = false;
+      document.documentElement.classList.add('lightbox-open');
+      requestAnimationFrame(() => box.classList.add('is-open'));
+      closeBtn.focus();
+    }
+
+    function closeLightbox() {
+      if (box.hidden) return;
+      box.classList.remove('is-open');
+      box.hidden = true;
+      boxImg.removeAttribute('src');
+      document.documentElement.classList.remove('lightbox-open');
+      if (opener) opener.focus();
+      opener = null;
+    }
+
+    zoomables.forEach(img => {
+      img.classList.add('zoomable');
+      img.tabIndex = 0;
+      img.setAttribute('role', 'button');
+      img.setAttribute('aria-haspopup', 'dialog');
+      img.setAttribute('aria-label', 'Enlarge image: ' + (captionFor(img) || img.alt || 'artwork'));
+      img.addEventListener('click', () => openLightbox(img));
+      img.addEventListener('keydown', e => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openLightbox(img);
+        }
+      });
+    });
+
+    closeBtn.addEventListener('click', closeLightbox);
+    // Clicking anywhere outside the picture itself closes it
+    box.addEventListener('click', e => {
+      if (e.target !== boxImg) closeLightbox();
+    });
+    document.addEventListener('keydown', e => {
+      if (box.hidden) return;
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeLightbox();
+      } else if (e.key === 'Tab') {
+        // The close button is the only control, so keep focus on it
+        e.preventDefault();
+        closeBtn.focus();
+      }
+    });
+  }
+
 })();
