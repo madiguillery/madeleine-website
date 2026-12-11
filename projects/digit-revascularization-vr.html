@@ -61,7 +61,10 @@
   <section class="project-hero">
     <div class="container container--narrow">
 
-      <a href="../index.html#portfolio" class="project-hero__back reveal">&lsaquo; Back to Portfolio</a>
+      <nav class="project-hero__nav reveal" aria-label="Portfolio pieces">
+        <a href="../index.html#portfolio" class="project-hero__back">&lsaquo; Portfolio</a>
+        <a href="foot-bone-explorer.html" class="project-hero__back project-hero__next">Next piece &rsaquo;</a>
+      </nav>
 
       <p class="section__label reveal">Thesis Project &middot; 2023</p>
       <h1 class="section__title reveal reveal--delay-1">
@@ -186,6 +189,19 @@
             <figcaption>Vascular layer to finished surface</figcaption>
           </figure>
         </div>
+        <div class="process-board" style="margin-top:var(--sp-4);">
+          <figure class="process-board__item reveal">
+            <img src="../assets/portfolio/thesis/digit-revascularization/hand-wireframe.jpg"
+                 alt="Wireframe of the retopologized 3D hand model, palm facing forward, showing its quad mesh" loading="lazy">
+            <figcaption>Retopologized hand mesh (wireframe)</figcaption>
+          </figure>
+          <span class="process-board__arrow" aria-hidden="true">&rarr;</span>
+          <figure class="process-board__item reveal">
+            <img src="../assets/portfolio/thesis/digit-revascularization/ring-avulsion-render.jpg"
+                 alt="Finished render of the hand model with a ring avulsion injury" loading="lazy">
+            <figcaption>Textured and rendered</figcaption>
+          </figure>
+        </div>
       </div>
       <div class="process-stage">
         <div class="process-stage__intro reveal">
@@ -262,15 +278,18 @@
   <!-- ======================================================================
        NEXT STEPS BANNER
        ====================================================================== -->
-  <div class="availability">
+  <nav class="availability piece-nav" aria-label="More work">
     <div class="availability__inner">
-      <div class="availability__text">
-        <p class="availability__eyebrow">Explore More</p>
-        <p class="availability__headline">See more medical visualization work</p>
+      <a href="foot-bone-explorer.html" class="piece-nav__next">
+        <span class="availability__eyebrow">Next piece</span>
+        <span class="availability__headline">Foot Bone Explorer <span class="piece-nav__arrow" aria-hidden="true">&rsaquo;</span></span>
+      </a>
+      <div class="piece-nav__more">
+        <a href="sketches.html" class="piece-nav__link">&lsaquo; Previous</a>
+        <a href="../index.html#portfolio" class="piece-nav__link">All work</a>
       </div>
-      <a href="../index.html#portfolio" class="btn btn--ghost">Back to Portfolio</a>
     </div>
-  </div>
+  </nav>
 
 
   <!-- ======================================================================

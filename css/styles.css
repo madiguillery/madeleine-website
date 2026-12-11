@@ -2042,3 +2042,43 @@ html.lightbox-open body { overflow: hidden; }
   .lightbox,
   img.zoomable { transition: none; }
 }
+
+/* ----- Piece navigation (top link row + bottom next-piece banner) ----- */
+.project-hero__nav {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  margin-bottom: var(--sp-8);
+}
+.project-hero__nav .project-hero__back { margin-bottom: 0; }
+
+.piece-nav__next {
+  display: block;
+  color: var(--c-surface);
+  min-width: 0;
+}
+.piece-nav__next .availability__eyebrow { display: block; }
+.piece-nav__next .availability__headline { display: block; transition: opacity var(--t-fast); }
+.piece-nav__next:hover .availability__headline { opacity: 0.85; }
+.piece-nav__arrow { display: inline-block; transition: transform var(--t-fast); }
+.piece-nav__next:hover .piece-nav__arrow { transform: translateX(4px); }
+
+.piece-nav__more {
+  display: flex;
+  gap: var(--sp-6);
+  flex-shrink: 0;
+}
+.piece-nav__link {
+  font-size: var(--text-sm);
+  font-weight: 500;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: rgba(255,255,255,0.75);
+  transition: color var(--t-fast);
+}
+.piece-nav__link:hover { color: var(--c-surface); }
+
+@media (max-width: 760px) {
+  .piece-nav .availability__headline { font-size: var(--text-2xl, 1.5rem); }
+}
