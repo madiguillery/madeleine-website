@@ -1,0 +1,387 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Hand Model Explorer — Madeleine Guillery</title>
+<meta name="description" content="An interactive 3D model of a ring avulsion injury of the hand, with skin, bone, tendon, nerve and vessel layers to peel back, from Madeleine Guillery's VR digit revascularization training tool.">
+<meta name="author" content="Madeleine Guillery">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&family=Fraunces:opsz,wght@9..144,500;9..144,600&display=swap">
+<style>
+/* Layout: an atlas plate. Model stage on the left, a specimen key on the right; stacks on phones. */
+:root {
+  --bg: #f3f4f2;
+  --panel: #ffffff;
+  --ink: #1d2422;
+  --muted: #5d6865;
+  --line: #d9ddd9;
+  --accent: #b5473a;      /* arterial red, used sparingly */
+  --stage: #e7eae7;
+  --stage-2: #d6dbd7;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141917; --panel: #1b2120; --ink: #e6ebe8; --muted: #9aa6a2; --line: #2c3533;
+    --accent: #e0705f; --stage: #1e2523; --stage-2: #111614; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141917; --panel: #1b2120; --ink: #e6ebe8; --muted: #9aa6a2; --line: #2c3533;
+  --accent: #e0705f; --stage: #1e2523; --stage-2: #111614; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+body {
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.5;
+  padding-left: max(16px, env(safe-area-inset-left, 0px));
+  padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 20px 32px;
+}
+.wrap { max-width: 1180px; margin: 0 auto; display: grid; gap: 18px; }
+header { display: grid; gap: 4px; }
+.eyebrow { font-family: var(--font-mono); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+h1 { font-family: var(--font-display); font-weight: 600; font-size: clamp(24px, 3.4vw, 34px); line-height: 1.15; margin: 0; text-wrap: balance; }
+.lede { margin: 0; color: var(--muted); max-width: 62ch; }
+.plate { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+@media (max-width: 860px) { .plate { grid-template-columns: minmax(0, 1fr); } }
+.stage {
+  position: relative; border: 1px solid var(--line); border-radius: 6px; overflow: hidden;
+  background: radial-gradient(120% 90% at 50% 35%, var(--stage) 0%, var(--stage-2) 100%);
+  aspect-ratio: 4 / 3.4; max-width: 100%; min-height: 340px;
+}
+.stage canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+.stage .status { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-family: var(--font-mono); font-size: 13px; pointer-events: none; }
+.stage .hint { position: absolute; left: 12px; bottom: 10px; font-family: var(--font-mono); font-size: 11.5px; color: var(--muted); pointer-events: none; }
+.stage .tools { position: absolute; right: 10px; top: 10px; display: flex; gap: 6px; }
+.btn {
+  font: 500 13px var(--font-body); color: var(--ink); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 4px; padding: 6px 10px; cursor: pointer;
+}
+.btn:hover { border-color: var(--muted); }
+.btn:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.btn[aria-pressed="true"] { background: var(--ink); color: var(--panel); border-color: var(--ink); }
+aside { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 16px; display: grid; gap: 18px; min-width: 0; }
+.group { display: grid; gap: 10px; }
+.group h2 { margin: 0; font-family: var(--font-mono); font-size: 12px; font-weight: 500; letter-spacing: .08em; text-transform: uppercase; color: var(--muted); }
+.states { display: flex; flex-wrap: wrap; gap: 6px; }
+.note { margin: 0; font-size: 13.5px; color: var(--muted); }
+.layer { display: grid; grid-template-columns: auto 1fr auto; gap: 4px 10px; align-items: center; padding-block: 8px; border-top: 1px solid var(--line); }
+.layer:first-of-type { border-top: 0; }
+.layer label { display: flex; align-items: center; gap: 8px; font-weight: 500; cursor: pointer; }
+.swatch { width: 12px; height: 12px; border-radius: 2px; border: 1px solid rgba(0,0,0,.15); flex: none; }
+.layer input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); }
+.pct { font-family: var(--font-mono); font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.foot { font-size: 12.5px; color: var(--muted); margin: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+.foot a { color: var(--accent); }
+.embedded header, .embedded .home { display: none; }
+.embedded body { padding-block: 12px; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <span class="eyebrow">Digit Revascularization VR Training Tool</span>
+    <h1>Explore the hand model</h1>
+    <p class="lede">Drag to turn the hand, pinch or scroll to zoom. Peel the layers back with the sliders, the same way the VR simulator lets trainees isolate skin, bone, nerve and tendon, and look beneath the ring avulsion injury. The model is shown at true size.</p>
+  </header>
+
+  <section class="plate">
+    <div class="stage" id="stage">
+      <canvas id="view" aria-label="Interactive 3D hand model"></canvas>
+      <div class="status" id="status">Loading model…</div>
+      <div class="tools">
+        <button class="btn" id="spin" aria-pressed="true" type="button">Auto-rotate</button>
+        <button class="btn" id="reset" type="button">Reset view</button>
+      </div>
+      <div class="hint">Drag · Zoom · Right-drag to pan</div>
+    </div>
+
+    <aside>
+      <div class="group" id="stateGroup">
+        <h2>State</h2>
+        <div class="states" id="states"></div>
+        <p class="note" id="stateNote"></p>
+      </div>
+      <div class="group">
+        <h2>Layers</h2>
+        <div id="layers"></div>
+      </div>
+      <p class="foot">Models from the VR training tool, rebuilt for the web. <a class="home" href="/projects/digit-revascularization-vr.html" target="_top">About this project</a></p>
+    </aside>
+  </section>
+</div>
+
+<script>if (window.self !== window.top) document.documentElement.classList.add("embedded");</script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+
+const canvas = document.getElementById("view");
+const stage = document.getElementById("stage");
+const statusEl = document.getElementById("status");
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const scene = new THREE.Scene();
+const pmrem = new THREE.PMREMGenerator(renderer);
+scene.environment = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+const key = new THREE.DirectionalLight(0xffffff, 1.4); key.position.set(0.4, 0.6, 0.8); scene.add(key);
+scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f8c, 0.5));
+
+const camera = new THREE.PerspectiveCamera(32, 1, 0.01, 100);
+const controls = new OrbitControls(camera, canvas);
+// Calm, damped controls: every model is scaled to the same size, so these speeds feel the same in each view.
+controls.enableDamping = true; controls.dampingFactor = 0.08;
+controls.rotateSpeed = 0.45; controls.zoomSpeed = 0.5; controls.panSpeed = 0.4;
+controls.autoRotate = true; controls.autoRotateSpeed = 0.8;
+let moved = false;   // true once someone drags or zooms, so a resize doesn't undo their view
+controls.addEventListener("start", () => { moved = true; });
+
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+if (reduce) { controls.autoRotate = false; document.getElementById("spin").setAttribute("aria-pressed", "false"); }
+
+function resize() {
+  const r = stage.getBoundingClientRect();
+  if (r.width < 2 || r.height < 2) return;
+  renderer.setSize(r.width, r.height, false);
+  camera.aspect = r.width / r.height; camera.updateProjectionMatrix();
+  if (current && !moved) frame();
+}
+new ResizeObserver(resize).observe(stage);
+
+const loader = new GLTFLoader();
+const cache = {};
+
+// Each model is a .glb next to the page. We fetch its bytes and parse them directly.
+async function loadModel(url) {
+  const res = await fetch(url);
+  if (!res.ok) throw new Error("file returned " + res.status);
+  const buf = await res.arrayBuffer();
+  // Textures inside the file: use an <img> element instead of fetch(), which the page frame may refuse.
+  const cib = window.createImageBitmap;
+  try { window.createImageBitmap = undefined; } catch (e) {}
+  try {
+    const gltf = await new Promise((resolve, reject) => loader.parse(buf, "", resolve, reject));
+    return normalise(gltf.scene);
+  } finally {
+    try { window.createImageBitmap = cib; } catch (e) {}
+  }
+}
+let current = null, currentDef = null, home = null, models = [];
+
+// All models share one coordinate frame at true size (metres). The uninjured hand sets one shared
+// centre and scale, and every other model gets exactly the same transform, so sizes always match.
+let shared = null;
+function meshBox(obj) {
+  obj.updateMatrixWorld(true);
+  const box = new THREE.Box3();
+  obj.traverse(o => { if (o.isMesh && o.visible && !o.userData.isDepth) box.expandByObject(o); });
+  return box;
+}
+function normalise(model) {
+  if (!shared) {
+    const box = meshBox(model);
+    shared = { center: box.getCenter(new THREE.Vector3()), radius: box.getSize(new THREE.Vector3()).length() / 2 || 1 };
+  }
+  const wrap = new THREE.Group();
+  model.position.sub(shared.center);
+  wrap.add(model);
+  wrap.scale.setScalar(1 / shared.radius);
+  return wrap;
+}
+
+// Fit the camera to this view's own parts (the see-through hand is left out of the fit), and keep zoom
+// within limits. The model's size never changes between views; only the camera moves closer or further.
+function frame() {
+  if (!current) return;
+  const box = meshBox(current);
+  // Start on the hand itself: keep the top (fingers-to-wrist) part of the model and leave most of the forearm out of frame.
+  const h = box.max.y - box.min.y;
+  if (h > 0) box.min.y = box.max.y - h * 0.52;
+  const center = box.getCenter(new THREE.Vector3());
+  const r = Math.max(box.getSize(new THREE.Vector3()).length() / 2, 0.12) * 0.85;
+  const vHalf = THREE.MathUtils.degToRad(camera.fov / 2);
+  const hHalf = Math.atan(Math.tan(vHalf) * camera.aspect);
+  const dist = r * (currentDef && currentDef.context ? 1.6 : 1.0) / Math.sin(Math.min(vHalf, hHalf));
+  controls.target.copy(center);
+  camera.position.copy(center).add(new THREE.Vector3(0.35, 0.15, 1).normalize().multiplyScalar(dist));
+  // A tight depth range keeps close surfaces from flickering.
+  camera.near = Math.max(dist * 0.01, 0.002); camera.far = Math.max(dist * 20, 12); camera.updateProjectionMatrix();
+  controls.minDistance = dist * 0.15;  // close enough to see a joint capsule
+  controls.maxDistance = Math.max(dist * 4, 4);   // far enough to see the whole arm
+  controls.update();
+  home = true; moved = false;
+}
+
+// A see-through copy of the uninjured hand, shown behind the finger views so they read at true size.
+let ghost = null;
+function makeGhost(handWrap) {
+  const g = handWrap.clone(true);
+  g.traverse(o => {
+    if (!o.isMesh) return;
+    o.material = new THREE.MeshStandardMaterial({ color: 0xd9a48c, roughness: 0.6, transparent: true, opacity: 0.18, depthWrite: false });
+    o.renderOrder = 0;
+  });
+  g.name = "Context_Hand";
+  return g;
+}
+
+// A see-through layer is drawn in two passes: first it writes only its own nearest surface into the depth
+// buffer, then it draws its colour there. Its far side and inner folds then never show through in broken
+// pieces, whatever order the triangles come in. rank sets the draw order between see-through layers:
+// layers deeper in the list draw first, so the skin (top of the list) always draws last, over what's inside.
+// Where two layers lie almost on top of each other, the depth test can't tell which is nearer and the two
+// flicker through each other in small patches. A small per-layer depth bias settles every such tie the same way.
+// The depth-only pass sits a hair behind its own colour pass: the two use different shaders, and their depths
+// can differ in the last bit, which left single pixels of a layer undrawn (white specks along edges).
+function offset(m, rank, depthOnly) {
+  m.polygonOffset = true;
+  m.polygonOffsetFactor = -0.05 * rank + (depthOnly ? 1 : 0);
+  m.polygonOffsetUnits = -8 * rank + (depthOnly ? 4 : 0);
+}
+function setOpacity(mesh, v, rank) {
+  mesh.traverse(o => {
+    if (!o.isMesh || o.userData.isDepth) return;
+    const see = v < 0.999;
+    o.visible = v > 0.01;
+    // layers can share one material (both skin parts do), so each mesh gets its own copy before its opacity changes
+    if (!o.userData.ownMat) { o.material = Array.isArray(o.material) ? o.material.map(m => m.clone()) : o.material.clone(); o.userData.ownMat = true; }
+    const ms = Array.isArray(o.material) ? o.material : [o.material];
+    ms.forEach(m => {
+      m.transparent = see; m.opacity = v; m.depthWrite = !see; m.depthFunc = THREE.LessEqualDepth; m.needsUpdate = true;
+      offset(m, rank);
+    });
+    if (!o.userData.depthPass) {
+      const d = new THREE.Mesh(o.geometry, new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, transparent: true, side: THREE.DoubleSide }));
+      d.userData.isDepth = true; d.raycast = () => {};
+      o.add(d); o.userData.depthPass = d;
+    }
+    offset(o.userData.depthPass.material, rank, true);
+    o.userData.depthPass.visible = see;
+    o.userData.depthPass.renderOrder = 10 + 2 * rank;
+    o.renderOrder = see ? 11 + 2 * rank : 1;
+  });
+}
+
+// The skin carries a per-vertex weight (_FADE in the model: 1 over the injured finger, 0 over the rest of the hand,
+// blended smoothly between). Two sliders drive it: the skin's opacity runs from the "rest" value to the "finger"
+// value along that weight, so the injured finger fades without a hard edge where it meets the palm.
+function fadeMats(node) {
+  node.traverse(o => {
+    if (!o.isMesh || o.userData.isDepth || o.userData.fadeU) return;
+    const w = o.geometry.getAttribute("_fade"); if (!w) return;
+    o.geometry.setAttribute("fadeW", w);
+    const U = { uFinger: { value: 1 }, uRest: { value: 1 } }; o.userData.fadeU = U;
+    o.material = o.material.clone(); o.userData.ownMat = true;
+    o.material.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, U);
+      sh.vertexShader = sh.vertexShader.replace("#include <common>", "#include <common>\nattribute float fadeW;\nvarying float vFadeW;")
+        .replace("#include <begin_vertex>", "#include <begin_vertex>\nvFadeW = fadeW;");
+      sh.fragmentShader = sh.fragmentShader.replace("#include <common>", "#include <common>\nvarying float vFadeW;\nuniform float uFinger;\nuniform float uRest;")
+        .replace("vec4 diffuseColor = vec4( diffuse, opacity );", "vec4 diffuseColor = vec4( diffuse, mix( uRest, uFinger, vFadeW ) );");
+    };
+    o.material.customProgramCacheKey = () => "fadeW";
+  });
+}
+function setFade(node) {
+  const f = node.userData.fadeVals, vf = f.finger ?? 1, vr = f.rest ?? 1;
+  node.traverse(o => { if (o.userData.fadeU) { o.userData.fadeU.uFinger.value = vf; o.userData.fadeU.uRest.value = vr; } });
+  // setOpacity only sets the draw mode here (solid, or see-through with its depth pass); the shader sets the alpha
+  const mode = Math.max(vf, vr) <= 0.01 ? 0 : Math.min(vf, vr) < 0.999 ? 0.5 : 1;
+  setOpacity(node, mode, node.userData.fadeRank);
+}
+
+function buildLayers(def, root) {
+  const box = document.getElementById("layers"); box.replaceChildren();
+  def.parts.forEach((p, i) => {
+    const node = root.getObjectByName(p.node);
+    if (!node) return;
+    const v0 = typeof p.start === "number" ? p.start : 1;
+    const rank = def.parts.length - i;
+    let set = v => setOpacity(node, v, rank);
+    if (p.fade) {   // one of the skin's two fade sliders (injured finger, rest of hand)
+      if (!node.userData.fadeVals) { fadeMats(node); node.userData.fadeRank = rank; }
+      node.userData.fadeVals = Object.assign(node.userData.fadeVals || {}, { [p.fade]: v0 });
+      set = v => { node.userData.fadeVals[p.fade] = v; setFade(node); };
+    }
+    set(v0);   // each visit starts every layer at its starting opacity, matching the sliders
+    const row = document.createElement("div"); row.className = "layer";
+    const id = `layer-${def.id}-${i}`;
+    const pc0 = Math.round(v0 * 100);
+    row.innerHTML = `<label for="${id}-on"><input type="checkbox" id="${id}-on"${v0 > 0.01 ? " checked" : ""}><span class="swatch" style="background:${p.color}"></span>${p.label}</label><span></span><span class="pct" id="${id}-pct">${pc0}%</span><input type="range" id="${id}-op" min="0" max="100" value="${pc0}" aria-label="${p.label} opacity">`;
+    box.append(row);
+    const on = row.querySelector(`#${id}-on`), op = row.querySelector(`#${id}-op`), pct = row.querySelector(`#${id}-pct`);
+    const apply = () => { const v = on.checked ? op.value / 100 : 0; pct.textContent = Math.round(v * 100) + "%"; set(v); };
+    on.addEventListener("change", () => { if (on.checked && +op.value === 0) op.value = 100; apply(); }); op.addEventListener("input", () => { if (op.value > 0) on.checked = true; apply(); });
+  });
+  if (def.context && ghost) {
+    const row = document.createElement("div"); row.className = "layer";
+    row.innerHTML = `<label for="ghost-on"><input type="checkbox" id="ghost-on" checked><span class="swatch" style="background:#d9a48c;opacity:.45"></span>Whole hand, see-through</label><span></span><span class="pct" id="ghost-pct">18%</span><input type="range" id="ghost-op" min="0" max="60" value="18" aria-label="Whole hand opacity">`;
+    box.append(row);
+    const on = row.querySelector("#ghost-on"), op = row.querySelector("#ghost-op"), pct = row.querySelector("#ghost-pct");
+    const apply = () => { const v = on.checked ? op.value / 100 : 0; pct.textContent = Math.round(v * 100) + "%";
+      ghost.traverse(o => { if (o.isMesh) { o.visible = v > 0.01; o.material.opacity = v; } }); };
+    on.addEventListener("change", apply); op.addEventListener("input", () => { if (op.value > 0) on.checked = true; apply(); });
+  }
+}
+
+async function show(id) {
+  const def = models.find(m => m.id === id);
+  document.querySelectorAll("#states .btn").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.id === id)));
+  document.getElementById("stateNote").textContent = def.note || "";
+  statusEl.hidden = false; statusEl.textContent = "Loading model…";
+  try {
+    const handDef = models.find(m => m.id === "hand");
+    if (!cache.hand && handDef) cache.hand = await loadModel(handDef.file);
+    if (!cache[id]) cache[id] = await loadModel(def.file);
+    if (def.context && !ghost && cache.hand) ghost = makeGhost(cache.hand);
+  } catch (e) {
+    console.error("Model load failed:", def.file, e);
+    statusEl.textContent = "The model could not load (" + (e && e.message ? e.message : e) + "). Reload the page to try again.";
+    return;
+  }
+  if (current) scene.remove(current);
+  if (ghost) scene.remove(ghost);
+  current = cache[id]; currentDef = def; scene.add(current);
+  if (def.context && ghost) { scene.add(ghost); ghost.traverse(o => { if (o.isMesh) { o.visible = true; o.material.opacity = 0.18; } }); }
+  buildLayers(def, current); frame(); statusEl.hidden = true;
+}
+
+document.getElementById("spin").addEventListener("click", e => {
+  controls.autoRotate = !controls.autoRotate; e.currentTarget.setAttribute("aria-pressed", String(controls.autoRotate));
+});
+document.getElementById("reset").addEventListener("click", () => {
+  if (current) frame();
+});
+canvas.addEventListener("pointerdown", () => {
+  if (controls.autoRotate) { controls.autoRotate = false; document.getElementById("spin").setAttribute("aria-pressed", "false"); }
+});
+
+(async () => {
+  try { models = await (await fetch("/interactive/hand-explorer/models/manifest.json")).json(); }
+  catch (e) { statusEl.textContent = "The model list could not load. Reload the page to try again."; return; }
+  const sb = document.getElementById("states");
+  document.getElementById("stateGroup").querySelector("h2").hidden = models.length < 2; document.getElementById("states").hidden = models.length < 2;
+  models.forEach(m => { const b = document.createElement("button"); b.className = "btn"; b.type = "button"; b.dataset.id = m.id; b.textContent = m.label; b.addEventListener("click", () => show(m.id)); sb.append(b); });
+  resize(); show(models[0].id);
+})();
+
+renderer.setAnimationLoop(() => { controls.update(); renderer.render(scene, camera); });
+</script>
+</body>
+</html>

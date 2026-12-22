@@ -1,0 +1,74 @@
+[
+ {
+  "id": "avulsion",
+  "label": "Ring avulsion",
+  "file": "/interactive/hand-explorer/models/avulsion.glb",
+  "note": "Ring avulsion injury of the ring finger, with the ring still in place and the hand's anatomy fitted inside the skin. The skin over the injured finger starts see-through while the rest of the hand stays solid, so only the injured finger's anatomy shows. Fade the rest of the skin too to see the whole hand.",
+  "parts": [
+   {
+    "node": "Avulsion_Hand_Skin",
+    "label": "Skin, injured finger",
+    "color": "#d9a48c",
+    "start": 0.3,
+    "fade": "finger"
+   },
+   {
+    "node": "Avulsion_Hand_Skin",
+    "label": "Skin, rest of hand",
+    "color": "#d9a48c",
+    "start": 1,
+    "fade": "rest"
+   },
+   {
+    "node": "Avulsion_Ring",
+    "label": "Ring",
+    "color": "#c9a24f"
+   },
+   {
+    "node": "Hand_Bones",
+    "label": "Bones",
+    "color": "#eee2cc"
+   },
+   {
+    "node": "Hand_Nerves",
+    "label": "Nerves",
+    "color": "#f2cc4d"
+   },
+   {
+    "node": "Hand_Arteries",
+    "label": "Arteries",
+    "color": "#9e1414"
+   },
+   {
+    "node": "Hand_Veins",
+    "label": "Veins",
+    "color": "#3350b3"
+   },
+   {
+    "node": "Hand_Tendons",
+    "label": "Flexor tendons",
+    "color": "#efe6dc"
+   },
+   {
+    "node": "Hand_Tendon_Sheath",
+    "label": "Common flexor sheath",
+    "color": "#ccc2e0"
+   },
+   {
+    "node": "Hand_Fibrous_Sheath",
+    "label": "Fibrous sheaths",
+    "color": "#8cccc2"
+   },
+   {
+    "node": "Hand_Cruciform_Pulleys",
+    "label": "Cruciform pulleys",
+    "color": "#f5f0e6"
+   },
+   {
+    "node": "Hand_Joint_Capsules",
+    "label": "Joint capsules",
+    "color": "#8cbddb"
+   }
+  ]
+ }
+]
